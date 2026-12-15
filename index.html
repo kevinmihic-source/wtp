@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Where'd they play?</title>
+<meta name="claude:search" content="A daily NFL trivia game for phones. Each day shows 10 football players and you type the college they played at, racing a 25-second clock per player, with skips, hints and a Legend Round finale. Looks like a navy-and-gold stadium scoreboard with a football logo. Similar to Wordle-style daily sports quizzes.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WTP">
+<meta name="theme-color" content="#0b1f3d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#0b1f3d;--deep:#06122a;--panel:#13315c;--line:#24467a;--gold:#ffc633;--gold2:#ffe08a;--field:#0d9a57;--red:#e5484d;--ink:#f4f6fb;--mute:#a9b6cf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{background:var(--deep)}
+body{margin:0;background:linear-gradient(var(--navy),var(--deep)) fixed;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:520px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h2{font-size:34px}
+button{font:600 17px Barlow,sans-serif;color:inherit;border:0;border-radius:14px;min-height:48px;padding:0 18px;cursor:pointer;background:var(--panel)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45}
+.gold{background:var(--gold);color:#1b1300}
+.ghost{background:transparent;border:1.5px solid var(--line)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.hidden{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.top button{min-height:44px;padding:0 14px;font-size:15px}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+/* home */
+.hero{text-align:center;padding:6px 0 4px}
+.hero img{width:min(78%,340px);display:block;margin:0 auto -4px}
+.hero h1{font-size:44px;font-weight:800;letter-spacing:.5px}
+.hero p{margin:6px 0 0;color:var(--mute)}
+.today{margin:18px 0;padding:18px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.today .date{font:700 22px "Barlow Condensed";}
+.stack{display:grid;gap:10px}
+.big{min-height:58px;font-size:20px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.stats div{background:rgba(255,255,255,.04);border-radius:12px;padding:10px 4px}
+.stats b{display:block;font:700 24px "Barlow Condensed"}
+.stats span{font-size:13px;color:var(--mute)}
+/* game */
+.hud{display:flex;justify-content:space-between;align-items:center;font:700 18px "Barlow Condensed";color:var(--mute)}
+.dots{display:flex;gap:5px;margin:10px 0 14px}
+.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.dots i.ok{background:var(--field)}.dots i.no{background:var(--red)}.dots i.sk{background:var(--gold);opacity:.55}.dots i.cur{background:var(--ink)}
+.card{position:relative;border-radius:22px;padding:20px 18px 18px;background:linear-gradient(160deg,#1a3f73,#0f2850);border:1px solid var(--line);overflow:hidden}
+.card.legend{background:linear-gradient(160deg,#6b4300,#1c1200);border-color:#a87a10}
+.card .tag{display:inline-block;font:700 14px "Barlow Condensed";letter-spacing:.3px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.1);margin-bottom:10px}
+.card.legend .tag{background:var(--gold);color:#1b1300}
+.card .name{font:800 40px/1 "Barlow Condensed"}
+.card .meta{margin-top:8px;color:#d6deee}
+.card .back{color:var(--gold2);font-size:14px;margin-top:8px}
+.clock{position:relative;height:56px;margin:14px 0 12px;border-radius:14px;background:rgba(255,255,255,.06);overflow:hidden}
+.clock .bar{position:absolute;inset:0 auto 0 0;background:var(--field);transition:width .1s linear}
+.clock.warn .bar{background:var(--gold)}.clock.crit .bar{background:var(--red)}
+.clock span{position:absolute;inset:0;display:grid;place-items:center;font:800 30px "Barlow Condensed";font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #0008}
+input[type=text]{width:100%;font:500 18px Barlow,sans-serif;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:#081830;color:var(--ink)}
+input::placeholder{color:#7d8cab}
+.tools{display:flex;gap:8px;margin:10px 0}
+.tools button{flex:1;min-height:44px;font-size:15px;background:transparent;border:1.5px solid var(--line)}
+.hint{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:rgba(255,198,51,.12);color:var(--gold2)}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.sugs button{min-height:40px;font-size:15px;background:#1f4a86}
+.sugs p{margin:0;color:var(--mute);font-size:14px}
+.fb{margin-top:14px;padding:18px;border-radius:18px;text-align:center}
+.fb.ok{background:rgba(13,154,87,.18);border:1px solid var(--field)}
+.fb.no{background:rgba(229,72,77,.15);border:1px solid var(--red)}
+.fb.star{background:radial-gradient(circle at 50% 0,#ffe08a55,transparent 70%),rgba(255,198,51,.15);border:1px solid var(--gold)}
+.fb h3{font-size:30px}
+.fb p{margin:6px 0 14px}
+/* legend intro */
+.legendfx{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:linear-gradient(#8c5400,#000);text-align:center;cursor:pointer}
+.legendfx .burst{position:absolute;width:200vmax;height:200vmax;background:repeating-conic-gradient(rgba(255,198,51,.2) 0 10deg,transparent 10deg 20deg);animation:spin 12s linear infinite}
+.legendfx .flash{position:absolute;inset:0;background:#fff;animation:strobe .66s 1 forwards;pointer-events:none}
+.legendfx .in{position:relative;padding:20px}
+.legendfx .star{font-size:72px;color:var(--gold);text-shadow:0 0 30px var(--gold);animation:pop .5s .66s both cubic-bezier(.3,1.6,.5,1)}
+.legendfx h1{font:800 72px/0.95 "Barlow Condensed";background:linear-gradient(#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #ffc633aa);animation:slam .5s .7s both cubic-bezier(.3,1.5,.5,1)}
+.legendfx .sub{margin-top:16px;font-weight:600;animation:rise .4s 1.3s both}
+.legendfx .sub b{display:block;color:var(--gold);font:700 24px "Barlow Condensed"}
+.legendfx .tap{margin-top:24px;font-size:14px;opacity:.65;animation:rise .4s 1.5s both}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes strobe{0%,30%,60%{opacity:.85}15%,45%,100%{opacity:0}}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+@keyframes slam{from{transform:scale(3);opacity:0}}
+@keyframes rise{from{transform:translateY(20px);opacity:0}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
+/* results */
+.score{text-align:center;padding:16px 0 8px}
+.score .t{font:800 64px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;color:var(--gold)}
+.list{margin:14px 0;border-radius:18px;background:var(--panel);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .ic{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px}
+.item .ic.ok{background:var(--field)}.item .ic.no{background:var(--red)}
+.item .mid{flex:1}
+.item .mid b{display:block}
+.item .mid span{font-size:14px;color:var(--mute)}
+.item .s{font:700 18px "Barlow Condensed";font-variant-numeric:tabular-nums;text-align:right}
+.squares{font-size:24px;letter-spacing:2px;text-align:center}
+/* rules / archive */
+.sec{margin:18px 0 6px;font:700 22px "Barlow Condensed";color:var(--gold)}
+.rules{margin:0;padding-left:20px}.rules li{margin:6px 0}
+.arch button{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;border-radius:0;background:transparent;border-top:1px solid var(--line)}
+.arch button:first-child{border-top:0}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:18px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+{
+const DATA = {"players":[{"id":"mahomes","name":"Patrick Mahomes","pos":"QB","teams":["Chiefs"],"years":"2017\u2013present","colleges":["Texas Tech"],"era":"modern"},{"id":"josh-allen","name":"Josh Allen","pos":"QB","teams":["Bills"],"years":"2018\u2013present","colleges":["Wyoming"],"era":"modern"},{"id":"lamar-jackson","name":"Lamar Jackson","pos":"QB","teams":["Ravens"],"years":"2018\u2013present","colleges":["Louisville"],"era":"modern"},{"id":"burrow","name":"Joe Burrow","pos":"QB","teams":["Bengals"],"years":"2020\u2013present","colleges":["LSU","Ohio State"],"era":"modern"},{"id":"hurts","name":"Jalen Hurts","pos":"QB","teams":["Eagles"],"years":"2020\u2013present","colleges":["Oklahoma","Alabama"],"era":"modern"},{"id":"herbert","name":"Justin Herbert","pos":"QB","teams":["Chargers"],"years":"2020\u2013present","colleges":["Oregon"],"era":"modern"},{"id":"rodgers","name":"Aaron Rodgers","pos":"QB","teams":["Packers","Jets","Steelers"],"years":"2005\u2013present","colleges":["California","Butte College"],"era":"modern"},{"id":"brady","name":"Tom Brady","pos":"QB","teams":["Patriots","Buccaneers"],"years":"2000\u20132022","colleges":["Michigan"],"era":"modern"},{"id":"brees","name":"Drew Brees","pos":"QB","teams":["Saints","Chargers"],"years":"2001\u20132020","colleges":["Purdue"],"era":"modern"},{"id":"peyton","name":"Peyton Manning","pos":"QB","teams":["Colts","Broncos"],"years":"1998\u20132015","colleges":["Tennessee"],"era":"modern"},{"id":"russell-wilson","name":"Russell Wilson","pos":"QB","teams":["Seahawks","Broncos","Steelers"],"years":"2012\u2013present","colleges":["Wisconsin","NC State"],"era":"modern"},{"id":"dak","name":"Dak Prescott","pos":"QB","teams":["Cowboys"],"years":"2016\u2013present","colleges":["Mississippi State"],"era":"modern"},{"id":"tua","name":"Tua Tagovailoa","pos":"QB","teams":["Dolphins"],"years":"2020\u2013present","colleges":["Alabama"],"era":"modern"},{"id":"kyler","name":"Kyler Murray","pos":"QB","teams":["Cardinals"],"years":"2019\u2013present","colleges":["Oklahoma","Texas A&M"],"era":"modern"},{"id":"baker","name":"Baker Mayfield","pos":"QB","teams":["Buccaneers","Browns"],"years":"2018\u2013present","colleges":["Oklahoma","Texas Tech"],"era":"modern"},{"id":"stafford","name":"Matthew Stafford","pos":"QB","teams":["Rams","Lions"],"years":"2009\u2013present","colleges":["Georgia"],"era":"modern"},{"id":"matt-ryan","name":"Matt Ryan","pos":"QB","teams":["Falcons","Colts"],"years":"2008\u20132022","colleges":["Boston College"],"era":"modern"},{"id":"cam-newton","name":"Cam Newton","pos":"QB","teams":["Panthers","Patriots"],"years":"2011\u20132021","colleges":["Auburn","Florida","Blinn College"],"era":"modern"},{"id":"roethlisberger","name":"Ben Roethlisberger","pos":"QB","teams":["Steelers"],"years":"2004\u20132021","colleges":["Miami (OH)"],"era":"modern"},{"id":"eli","name":"Eli Manning","pos":"QB","teams":["Giants"],"years":"2004\u20132019","colleges":["Ole Miss"],"era":"modern"},{"id":"rivers","name":"Philip Rivers","pos":"QB","teams":["Chargers","Colts"],"years":"2004\u20132020","colleges":["NC State"],"era":"modern"},{"id":"luck","name":"Andrew Luck","pos":"QB","teams":["Colts"],"years":"2012\u20132018","colleges":["Stanford"],"era":"modern"},{"id":"flacco","name":"Joe Flacco","pos":"QB","teams":["Ravens","Browns"],"years":"2008\u2013present","colleges":["Delaware","Pittsburgh"],"era":"modern"},{"id":"purdy","name":"Brock Purdy","pos":"QB","teams":["49ers"],"years":"2022\u2013present","colleges":["Iowa State"],"era":"modern"},{"id":"goff","name":"Jared Goff","pos":"QB","teams":["Lions","Rams"],"years":"2016\u2013present","colleges":["California"],"era":"modern"},{"id":"trevor-lawrence","name":"Trevor Lawrence","pos":"QB","teams":["Jaguars"],"years":"2021\u2013present","colleges":["Clemson"],"era":"modern"},{"id":"stroud","name":"C.J. Stroud","pos":"QB","teams":["Texans"],"years":"2023\u2013present","colleges":["Ohio State"],"era":"modern"},{"id":"jayden-daniels","name":"Jayden Daniels","pos":"QB","teams":["Commanders"],"years":"2024\u2013present","colleges":["LSU","Arizona State"],"era":"modern"},{"id":"caleb-williams","name":"Caleb Williams","pos":"QB","teams":["Bears"],"years":"2024\u2013present","colleges":["USC","Oklahoma"],"era":"modern"},{"id":"kirk-cousins","name":"Kirk Cousins","pos":"QB","teams":["Washington","Vikings","Falcons"],"years":"2012\u2013present","colleges":["Michigan State"],"era":"modern"},{"id":"geno","name":"Geno Smith","pos":"QB","teams":["Seahawks","Jets","Raiders"],"years":"2013\u2013present","colleges":["West Virginia"],"era":"modern"},{"id":"jordan-love","name":"Jordan Love","pos":"QB","teams":["Packers"],"years":"2020\u2013present","colleges":["Utah State"],"era":"modern"},{"id":"mccaffrey","name":"Christian McCaffrey","pos":"RB","teams":["49ers","Panthers"],"years":"2017\u2013present","colleges":["Stanford"],"era":"modern"},{"id":"henry","name":"Derrick Henry","pos":"RB","teams":["Titans","Ravens"],"years":"2016\u2013present","colleges":["Alabama"],"era":"modern"},{"id":"barkley","name":"Saquon Barkley","pos":"RB","teams":["Eagles","Giants"],"years":"2018\u2013present","colleges":["Penn State"],"era":"modern"},{"id":"lynch","name":"Marshawn Lynch","pos":"RB","teams":["Seahawks","Bills"],"years":"2007\u20132019","colleges":["California"],"era":"modern"},{"id":"ap","name":"Adrian Peterson","pos":"RB","teams":["Vikings"],"years":"2007\u20132021","colleges":["Oklahoma"],"era":"modern"},{"id":"jonathan-taylor","name":"Jonathan Taylor","pos":"RB","teams":["Colts"],"years":"2020\u2013present","colleges":["Wisconsin"],"era":"modern"},{"id":"chubb","name":"Nick Chubb","pos":"RB","teams":["Browns","Texans"],"years":"2018\u2013present","colleges":["Georgia"],"era":"modern"},{"id":"bijan","name":"Bijan Robinson","pos":"RB","teams":["Falcons"],"years":"2023\u2013present","colleges":["Texas"],"era":"modern"},{"id":"gibbs","name":"Jahmyr Gibbs","pos":"RB","teams":["Lions"],"years":"2023\u2013present","colleges":["Alabama","Georgia Tech"],"era":"modern"},{"id":"kamara","name":"Alvin Kamara","pos":"RB","teams":["Saints"],"years":"2017\u2013present","colleges":["Tennessee","Alabama"],"era":"modern"},{"id":"ekeler","name":"Austin Ekeler","pos":"RB","teams":["Chargers","Commanders"],"years":"2017\u2013present","colleges":["Western Colorado"],"era":"modern"},{"id":"zeke","name":"Ezekiel Elliott","pos":"RB","teams":["Cowboys"],"years":"2016\u2013present","colleges":["Ohio State"],"era":"modern"},{"id":"leveon","name":"Le'Veon Bell","pos":"RB","teams":["Steelers"],"years":"2013\u20132021","colleges":["Michigan State"],"era":"modern"},{"id":"josh-jacobs","name":"Josh Jacobs","pos":"RB","teams":["Raiders","Packers"],"years":"2019\u2013present","colleges":["Alabama"],"era":"modern"},{"id":"kelce","name":"Travis Kelce","pos":"TE","teams":["Chiefs"],"years":"2013\u2013present","colleges":["Cincinnati"],"era":"modern"},{"id":"gronk","name":"Rob Gronkowski","pos":"TE","teams":["Patriots","Buccaneers"],"years":"2010\u20132021","colleges":["Arizona"],"era":"modern"},{"id":"kittle","name":"George Kittle","pos":"TE","teams":["49ers"],"years":"2017\u2013present","colleges":["Iowa"],"era":"modern"},{"id":"witten","name":"Jason Witten","pos":"TE","teams":["Cowboys"],"years":"2003\u20132020","colleges":["Tennessee"],"era":"modern"},{"id":"gates","name":"Antonio Gates","pos":"TE","teams":["Chargers"],"years":"2003\u20132018","colleges":["Kent State"],"era":"modern"},{"id":"mark-andrews","name":"Mark Andrews","pos":"TE","teams":["Ravens"],"years":"2018\u2013present","colleges":["Oklahoma"],"era":"modern"},{"id":"laporta","name":"Sam LaPorta","pos":"TE","teams":["Lions"],"years":"2023\u2013present","colleges":["Iowa"],"era":"modern"},{"id":"bowers","name":"Brock Bowers","pos":"TE","teams":["Raiders"],"years":"2024\u2013present","colleges":["Georgia"],"era":"modern"},{"id":"tyreek","name":"Tyreek Hill","pos":"WR","teams":["Dolphins","Chiefs"],"years":"2016\u2013present","colleges":["West Alabama","Oklahoma State"],"era":"modern"},{"id":"jefferson","name":"Justin Jefferson","pos":"WR","teams":["Vikings"],"years":"2020\u2013present","colleges":["LSU"],"era":"modern"},{"id":"chase","name":"Ja'Marr Chase","pos":"WR","teams":["Bengals"],"years":"2021\u2013present","colleges":["LSU"],"era":"modern"},{"id":"davante","name":"Davante Adams","pos":"WR","teams":["Packers","Raiders","Rams"],"years":"2014\u2013present","colleges":["Fresno State"],"era":"modern"},{"id":"kupp","name":"Cooper Kupp","pos":"WR","teams":["Rams","Seahawks"],"years":"2017\u2013present","colleges":["Eastern Washington"],"era":"modern"},{"id":"julio","name":"Julio Jones","pos":"WR","teams":["Falcons"],"years":"2011\u20132023","colleges":["Alabama"],"era":"modern"},{"id":"megatron","name":"Calvin Johnson","pos":"WR","teams":["Lions"],"years":"2007\u20132015","colleges":["Georgia Tech"],"era":"modern"},{"id":"obj","name":"Odell Beckham Jr.","pos":"WR","teams":["Giants","Browns","Rams"],"years":"2014\u20132024","colleges":["LSU"],"era":"modern"},{"id":"diggs","name":"Stefon Diggs","pos":"WR","teams":["Bills","Vikings"],"years":"2015\u2013present","colleges":["Maryland"],"era":"modern"},{"id":"ceedee","name":"CeeDee Lamb","pos":"WR","teams":["Cowboys"],"years":"2020\u2013present","colleges":["Oklahoma"],"era":"modern"},{"id":"fitzgerald","name":"Larry Fitzgerald","pos":"WR","teams":["Cardinals"],"years":"2004\u20132020","colleges":["Pittsburgh"],"era":"modern"},{"id":"ab","name":"Antonio Brown","pos":"WR","teams":["Steelers"],"years":"2010\u20132021","colleges":["Central Michigan"],"era":"modern"},{"id":"puka","name":"Puka Nacua","pos":"WR","teams":["Rams"],"years":"2023\u2013present","colleges":["BYU","Washington"],"era":"modern"},{"id":"amon-ra","name":"Amon-Ra St. Brown","pos":"WR","teams":["Lions"],"years":"2021\u2013present","colleges":["USC"],"era":"modern"},{"id":"mike-evans","name":"Mike Evans","pos":"WR","teams":["Buccaneers"],"years":"2014\u2013present","colleges":["Texas A&M"],"era":"modern"},{"id":"deebo","name":"Deebo Samuel","pos":"WR","teams":["49ers"],"years":"2019\u2013present","colleges":["South Carolina"],"era":"modern"},{"id":"aj-brown","name":"A.J. Brown","pos":"WR","teams":["Eagles","Titans"],"years":"2019\u2013present","colleges":["Ole Miss"],"era":"modern"},{"id":"metcalf","name":"DK Metcalf","pos":"WR","teams":["Seahawks","Steelers"],"years":"2019\u2013present","colleges":["Ole Miss"],"era":"modern"},{"id":"hopkins","name":"DeAndre Hopkins","pos":"WR","teams":["Texans","Cardinals"],"years":"2013\u2013present","colleges":["Clemson"],"era":"modern"},{"id":"edelman","name":"Julian Edelman","pos":"WR","teams":["Patriots"],"years":"2009\u20132020","colleges":["Kent State"],"era":"modern"},{"id":"welker","name":"Wes Welker","pos":"WR","teams":["Patriots","Dolphins"],"years":"2004\u20132015","colleges":["Texas Tech"],"era":"modern"},{"id":"garrett-wilson","name":"Garrett Wilson","pos":"WR","teams":["Jets"],"years":"2022\u2013present","colleges":["Ohio State"],"era":"modern"},{"id":"mclaurin","name":"Terry McLaurin","pos":"WR","teams":["Commanders"],"years":"2019\u2013present","colleges":["Ohio State"],"era":"modern"},{"id":"nabers","name":"Malik Nabers","pos":"WR","teams":["Giants"],"years":"2024\u2013present","colleges":["LSU"],"era":"modern"},{"id":"aaron-donald","name":"Aaron Donald","pos":"DT","teams":["Rams"],"years":"2014\u20132023","colleges":["Pittsburgh"],"era":"modern"},{"id":"tj-watt","name":"T.J. Watt","pos":"LB","teams":["Steelers"],"years":"2017\u2013present","colleges":["Wisconsin"],"era":"modern"},{"id":"jj-watt","name":"J.J. Watt","pos":"DE","teams":["Texans","Cardinals"],"years":"2011\u20132022","colleges":["Wisconsin","Central Michigan"],"era":"modern"},{"id":"parsons","name":"Micah Parsons","pos":"LB","teams":["Cowboys","Packers"],"years":"2021\u2013present","colleges":["Penn State"],"era":"modern"},{"id":"myles-garrett","name":"Myles Garrett","pos":"DE","teams":["Browns"],"years":"2017\u2013present","colleges":["Texas A&M"],"era":"modern"},{"id":"bosa","name":"Nick Bosa","pos":"DE","teams":["49ers"],"years":"2019\u2013present","colleges":["Ohio State"],"era":"modern"},{"id":"von-miller","name":"Von Miller","pos":"LB","teams":["Broncos","Bills"],"years":"2011\u2013present","colleges":["Texas A&M"],"era":"modern"},{"id":"khalil-mack","name":"Khalil Mack","pos":"LB","teams":["Raiders","Bears","Chargers"],"years":"2014\u2013present","colleges":["Buffalo"],"era":"modern"},{"id":"crosby","name":"Maxx Crosby","pos":"DE","teams":["Raiders"],"years":"2019\u2013present","colleges":["Eastern Michigan"],"era":"modern"},{"id":"chris-jones","name":"Chris Jones","pos":"DT","teams":["Chiefs"],"years":"2016\u2013present","colleges":["Mississippi State"],"era":"modern"},{"id":"wagner","name":"Bobby Wagner","pos":"LB","teams":["Seahawks","Rams","Commanders"],"years":"2012\u2013present","colleges":["Utah State"],"era":"modern"},{"id":"fred-warner","name":"Fred Warner","pos":"LB","teams":["49ers"],"years":"2018\u2013present","colleges":["BYU"],"era":"modern"},{"id":"sherman","name":"Richard Sherman","pos":"CB","teams":["Seahawks","49ers"],"years":"2011\u20132021","colleges":["Stanford"],"era":"modern"},{"id":"ramsey","name":"Jalen Ramsey","pos":"CB","teams":["Jaguars","Rams","Dolphins"],"years":"2016\u2013present","colleges":["Florida State"],"era":"modern"},{"id":"sauce","name":"Sauce Gardner","pos":"CB","teams":["Jets"],"years":"2022\u2013present","colleges":["Cincinnati"],"era":"modern"},{"id":"revis","name":"Darrelle Revis","pos":"CB","teams":["Jets","Patriots"],"years":"2007\u20132017","colleges":["Pittsburgh"],"era":"modern"},{"id":"patrick-peterson","name":"Patrick Peterson","pos":"CB","teams":["Cardinals"],"years":"2011\u20132023","colleges":["LSU"],"era":"modern"},{"id":"derwin","name":"Derwin James","pos":"S","teams":["Chargers"],"years":"2018\u2013present","colleges":["Florida State"],"era":"modern"},{"id":"kyle-hamilton","name":"Kyle Hamilton","pos":"S","teams":["Ravens"],"years":"2022\u2013present","colleges":["Notre Dame"],"era":"modern"},{"id":"jason-kelce","name":"Jason Kelce","pos":"C","teams":["Eagles"],"years":"2011\u20132023","colleges":["Cincinnati"],"era":"modern"},{"id":"trent-williams","name":"Trent Williams","pos":"OT","teams":["49ers","Washington"],"years":"2010\u2013present","colleges":["Oklahoma"],"era":"modern"},{"id":"lane-johnson","name":"Lane Johnson","pos":"OT","teams":["Eagles"],"years":"2013\u2013present","colleges":["Oklahoma"],"era":"modern"},{"id":"quenton-nelson","name":"Quenton Nelson","pos":"G","teams":["Colts"],"years":"2018\u2013present","colleges":["Notre Dame"],"era":"modern"},{"id":"sewell","name":"Penei Sewell","pos":"OT","teams":["Lions"],"years":"2021\u2013present","colleges":["Oregon"],"era":"modern"},{"id":"favre","name":"Brett Favre","pos":"QB","teams":["Packers","Jets","Vikings"],"years":"1991\u20132010","colleges":["Southern Miss"],"era":"classic"},{"id":"randy-moss","name":"Randy Moss","pos":"WR","teams":["Vikings","Patriots"],"years":"1998\u20132012","colleges":["Marshall"],"era":"classic"},{"id":"ray-lewis","name":"Ray Lewis","pos":"LB","teams":["Ravens"],"years":"1996\u20132012","colleges":["Miami (FL)"],"era":"classic"},{"id":"ed-reed","name":"Ed Reed","pos":"S","teams":["Ravens"],"years":"2002\u20132013","colleges":["Miami (FL)"],"era":"classic"},{"id":"urlacher","name":"Brian Urlacher","pos":"LB","teams":["Bears"],"years":"2000\u20132012","colleges":["New Mexico"],"era":"classic"},{"id":"polamalu","name":"Troy Polamalu","pos":"S","teams":["Steelers"],"years":"2003\u20132014","colleges":["USC"],"era":"classic"},{"id":"ladainian","name":"LaDainian Tomlinson","pos":"RB","teams":["Chargers","Jets"],"years":"2001\u20132011","colleges":["TCU"],"era":"classic"},{"id":"strahan","name":"Michael Strahan","pos":"DE","teams":["Giants"],"years":"1993\u20132007","colleges":["Texas Southern"],"era":"classic"},{"id":"emmitt","name":"Emmitt Smith","pos":"RB","teams":["Cowboys","Cardinals"],"years":"1990\u20132004","colleges":["Florida"],"era":"classic"},{"id":"jerry-rice","name":"Jerry Rice","pos":"WR","teams":["49ers","Raiders"],"years":"1985\u20132004","colleges":["Mississippi Valley State"],"era":"legend"},{"id":"montana","name":"Joe Montana","pos":"QB","teams":["49ers","Chiefs"],"years":"1979\u20131994","colleges":["Notre Dame"],"era":"legend"},{"id":"payton","name":"Walter Payton","pos":"RB","teams":["Bears"],"years":"1975\u20131987","colleges":["Jackson State"],"era":"legend"},{"id":"lt","name":"Lawrence Taylor","pos":"LB","teams":["Giants"],"years":"1981\u20131993","colleges":["North Carolina"],"era":"legend"},{"id":"marino","name":"Dan Marino","pos":"QB","teams":["Dolphins"],"years":"1983\u20131999","colleges":["Pittsburgh"],"era":"legend"},{"id":"elway","name":"John Elway","pos":"QB","teams":["Broncos"],"years":"1983\u20131998","colleges":["Stanford"],"era":"legend"},{"id":"barry-sanders","name":"Barry Sanders","pos":"RB","teams":["Lions"],"years":"1989\u20131998","colleges":["Oklahoma State"],"era":"legend"},{"id":"deion","name":"Deion Sanders","pos":"CB","teams":["Cowboys","49ers","Falcons"],"years":"1989\u20132005","colleges":["Florida State"],"era":"legend"},{"id":"jim-brown","name":"Jim Brown","pos":"RB","teams":["Browns"],"years":"1957\u20131965","colleges":["Syracuse"],"era":"legend"},{"id":"namath","name":"Joe Namath","pos":"QB","teams":["Jets"],"years":"1965\u20131977","colleges":["Alabama"],"era":"legend"},{"id":"reggie-white","name":"Reggie White","pos":"DE","teams":["Eagles","Packers"],"years":"1985\u20132000","colleges":["Tennessee"],"era":"legend"},{"id":"bo-jackson","name":"Bo Jackson","pos":"RB","teams":["Raiders"],"years":"1987\u20131990","colleges":["Auburn"],"era":"legend"}],"colleges":{"Alabama":["Bama","Crimson Tide"],"Arizona":[],"Arizona State":["ASU","Arizona St"],"Auburn":[],"Blinn College":["Blinn"],"Boston College":["BC"],"BYU":["Brigham Young"],"Buffalo":["UB"],"Butte College":["Butte"],"California":["Cal","Berkeley","UC Berkeley","Cal Berkeley"],"Central Michigan":["CMU","Central Mich"],"Cincinnati":["Cincy","UC"],"Clemson":[],"Colorado State":["Colorado St","CSU"],"Delaware":[],"Eastern Michigan":["EMU","Eastern Mich"],"Eastern Washington":["EWU","Eastern Wash"],"Florida":["UF","Gators"],"Florida State":["FSU","Florida St"],"Fresno State":["Fresno St","Fresno"],"Georgia":["UGA"],"Georgia Tech":["GT","Ga Tech"],"Iowa":[],"Iowa State":["Iowa St","ISU"],"Jackson State":["Jackson St"],"Kent State":["Kent St","Kent"],"LSU":["Louisiana State"],"Louisville":["UofL"],"Marshall":[],"Maryland":[],"Miami (FL)":["Miami","Miami Florida","The U","Miami Hurricanes"],"Miami (OH)":["Miami Ohio","Miami of Ohio","Miami OH"],"Michigan":["UM","UMich"],"Michigan State":["MSU","Michigan St"],"Mississippi State":["Miss State","Mississippi St","Miss St"],"Mississippi Valley State":["MVSU","Mississippi Valley St","Miss Valley State"],"NC State":["North Carolina State","NCSU","NC St"],"New Mexico":["UNM"],"North Carolina":["UNC"],"Notre Dame":["ND"],"Ohio State":["OSU","Ohio St","tOSU"],"Oklahoma":["OU"],"Oklahoma State":["Oklahoma St","OK State","OkState"],"Ole Miss":["Mississippi"],"Oregon":[],"Penn State":["PSU","Penn St"],"Pittsburgh":["Pitt"],"Purdue":[],"South Carolina":["USC Gamecocks"],"South Carolina State":["SC State","South Carolina St"],"Southern Miss":["Southern Mississippi","USM"],"Stanford":[],"Syracuse":["Cuse"],"TCU":["Texas Christian"],"Tennessee":["Vols"],"Texas":["UT","UT Austin","Texas Longhorns"],"Texas A&M":["TAMU","A&M","Texas AM"],"Texas Southern":["Texas Southern Tigers"],"Texas Tech":["TTU"],"USC":["Southern California","Southern Cal"],"Utah State":["Utah St"],"Washington":["UW","Huskies"],"West Alabama":["UWA"],"West Virginia":["WVU"],"Western Colorado":["Western State","Western State Colorado"],"Wisconsin":["UW Madison","Badgers"],"Wyoming":[]},"state":{"Alabama":"Alabama","Arizona":"Arizona","Arizona State":"Arizona","Auburn":"Alabama","Blinn College":"Texas","Boston College":"Massachusetts","BYU":"Utah","Buffalo":"New York","Butte College":"California","California":"California","Central Michigan":"Michigan","Cincinnati":"Ohio","Clemson":"South Carolina","Colorado State":"Colorado","Delaware":"Delaware","Eastern Michigan":"Michigan","Eastern Washington":"Washington","Florida":"Florida","Florida State":"Florida","Fresno State":"California","Georgia":"Georgia","Georgia Tech":"Georgia","Iowa":"Iowa","Iowa State":"Iowa","Jackson State":"Mississippi","Kent State":"Ohio","LSU":"Louisiana","Louisville":"Kentucky","Marshall":"West Virginia","Maryland":"Maryland","Miami (FL)":"Florida","Miami (OH)":"Ohio","Michigan":"Michigan","Michigan State":"Michigan","Mississippi State":"Mississippi","Mississippi Valley State":"Mississippi","NC State":"North Carolina","New Mexico":"New Mexico","North Carolina":"North Carolina","Notre Dame":"Indiana","Ohio State":"Ohio","Oklahoma":"Oklahoma","Oklahoma State":"Oklahoma","Ole Miss":"Mississippi","Oregon":"Oregon","Penn State":"Pennsylvania","Pittsburgh":"Pennsylvania","Purdue":"Indiana","South Carolina":"South Carolina","South Carolina State":"South Carolina","Southern Miss":"Mississippi","Stanford":"California","Syracuse":"New York","TCU":"Texas","Tennessee":"Tennessee","Texas":"Texas","Texas A&M":"Texas","Texas Southern":"Texas","Texas Tech":"Texas","USC":"California","Utah State":"Utah","Washington":"Washington","West Alabama":"Alabama","West Virginia":"West Virginia","Western Colorado":"Colorado","Wisconsin":"Wisconsin","Wyoming":"Wyoming"}};
+const LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjY0MCIgdmlld0JveD0iMCAxOTIgMTAyNCA2NDAiIHhtbG5zOmMycGE9Imh0dHA6Ly9jMnBhLm9yZy9tYW5pZmVzdCI+PGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0ibGVhdGhlciIgY3g9IjQwJSIgY3k9IjMwJSIgcj0iODAlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiNTYyMmEiLz48c3RvcCBvZmZzZXQ9IjAuNiIgc3RvcC1jb2xvcj0iIzdhMzcxMiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRhMWYwOCIvPjwvcmFkaWFsR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0ibmF2eSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzEzMzE1YyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA3MTUyYiIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0iZ29sZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZTA4YSIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjZmZjNjMzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZDk5NDAwIi8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJmaWVsZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBkOWE1NyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA0NTAyYyIvPjwvbGluZWFyR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0ic3BvdCIgY3g9IjUwJSIgY3k9IjQyJSIgcj0iNjAlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iMC4xOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD4KPGZpbHRlciBpZD0ic2hhZG93IiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVEcm9wU2hhZG93IGR4PSIwIiBkeT0iMTQiIHN0ZERldmlhdGlvbj0iMTQiIGZsb29kLWNvbG9yPSIjMDAwIiBmbG9vZC1vcGFjaXR5PSIwLjQ1Ii8+PC9maWx0ZXI+CjwvZGVmcz48ZyBmaWx0ZXI9InVybCgjc2hhZG93KSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTEyLDUxMikgcm90YXRlKDApIj4KPGNsaXBQYXRoIGlkPSJmYjUxMjUxMiI+PHBhdGggZD0iTS00NTAuMCwwIEMtMjQ3LjUwMDAwMDAwMDAwMDAzLC0zNjkuNiAyNDcuNTAwMDAwMDAwMDAwMDMsLTM2OS42IDQ1MC4wLDAgQzI0Ny41MDAwMDAwMDAwMDAwMywzNjkuNiAtMjQ3LjUwMDAwMDAwMDAwMDAzLDM2OS42IC00NTAuMCwwWiIvPjwvY2xpcFBhdGg+CjxwYXRoIGQ9Ik0tNDUwLjAsMCBDLTI0Ny41MDAwMDAwMDAwMDAwMywtMzY5LjYgMjQ3LjUwMDAwMDAwMDAwMDAzLC0zNjkuNiA0NTAuMCwwIEMyNDcuNTAwMDAwMDAwMDAwMDMsMzY5LjYgLTI0Ny41MDAwMDAwMDAwMDAwMywzNjkuNiAtNDUwLjAsMFoiIGZpbGw9InVybCgjbGVhdGhlcikiIHN0cm9rZT0iIzJhMTIwNiIgc3Ryb2tlLXdpZHRoPSI2Ii8+CjxnIGNsaXAtcGF0aD0idXJsKCNmYjUxMjUxMikiPgo8ZWxsaXBzZSBjeD0iLTQ1LjAiIGN5PSItMTI2LjAiIHJ4PSIyNzAuMCIgcnk9IjYxLjYiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuMTMiLz4KPHJlY3QgeD0iLTMxNy4yNSIgeT0iLTMzNi4wIiB3aWR0aD0iNDAuNSIgaGVpZ2h0PSI2NzIuMCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC45NSIvPgo8cmVjdCB4PSIyNzYuNzUiIHk9Ii0zMzYuMCIgd2lkdGg9IjQwLjUiIGhlaWdodD0iNjcyLjAiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuOTUiLz4KPC9nPgo8L2c+PC9nPjxyZWN0IHg9IjM2Mi4wIiB5PSIzMjIiIHdpZHRoPSIzMDAiIGhlaWdodD0iMTYiIHJ4PSI4IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iMzc5LjAiIHk9IjI5MiIgd2lkdGg9IjE2IiBoZWlnaHQ9Ijc2IiByeD0iOCIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjQyOS4wIiB5PSIyOTIiIHdpZHRoPSIxNiIgaGVpZ2h0PSI3NiIgcng9IjgiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI0NzkuMCIgeT0iMjkyIiB3aWR0aD0iMTYiIGhlaWdodD0iNzYiIHJ4PSI4IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iNTI5LjAiIHk9IjI5MiIgd2lkdGg9IjE2IiBoZWlnaHQ9Ijc2IiByeD0iOCIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjU3OS4wIiB5PSIyOTIiIHdpZHRoPSIxNiIgaGVpZ2h0PSI3NiIgcng9IjgiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI2MjkuMCIgeT0iMjkyIiB3aWR0aD0iMTYiIGhlaWdodD0iNzYiIHJ4PSI4IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTI4Ny4yOTUgNDA5LjBIMzIyLjI3NTAwMDAwMDAwMDAzTDMzOC40NDUwMDAwMDAwMDAwNSA1ODYuNTRIMzM5LjEwNUwzNTYuMjY1MDAwMDAwMDAwMDQgNDA5LjBIMzk1Ljg2NUw0MTMuMDI1MDAwMDAwMDAwMDMgNTg2LjU0SDQxMy42ODUwMDAwMDAwMDAwNkw0MjkuODU1IDQwOS4wSDQ2MS4yMDUwMDAwMDAwMDAwNEw0MzcuNzc1MDAwMDAwMDAwMDMgNjQwLjBIMzkyLjU2NTAwMDAwMDAwMDA1TDM3Ni4wNjUwMDAwMDAwMDAwNSA0ODQuMjRIMzc1LjQwNTAwMDAwMDAwMDAzTDM1OC45MDUwMDAwMDAwMDAwMyA2NDAuMEgzMTAuNzI1Wk01MjIuMDY1IDQ0Mi4wSDQ4NC4xMTVWNDA5LjBINTk2LjMxNVY0NDIuMEg1NTguMzY1VjY0MC4wSDUyMi4wNjVaTTYyNy44MDUwMDAwMDAwMDAxIDQwOS4wSDY4MS4yNjUwMDAwMDAwMDAxUTcwOC4zMjUgNDA5LjAgNzIxLjg1NSA0MjMuNTJRNzM1LjM4NTAwMDAwMDAwMDEgNDM4LjAzOTk5OTk5OTk5OTk2IDczNS4zODUwMDAwMDAwMDAxIDQ2Ni4wOTAwMDAwMDAwMDAwM1Y0ODguODZRNzM1LjM4NTAwMDAwMDAwMDEgNTE2LjkxIDcyMS44NTUgNTMxLjQzMDAwMDAwMDAwMDFRNzA4LjMyNSA1NDUuOTUgNjgxLjI2NTAwMDAwMDAwMDEgNTQ1Ljk1SDY2NC4xMDUwMDAwMDAwMDAxVjY0MC4wSDYyNy44MDUwMDAwMDAwMDAxWk02ODEuMjY1MDAwMDAwMDAwMSA1MTIuOTVRNjkwLjE3NTAwMDAwMDAwMDEgNTEyLjk1IDY5NC42MzAwMDAwMDAwMDAxIDUwOC4wUTY5OS4wODUgNTAzLjA0OTk5OTk5OTk5OTk1IDY5OS4wODUgNDkxLjE2OTk5OTk5OTk5OTk2VjQ2My43OFE2OTkuMDg1IDQ1MS45IDY5NC42MzAwMDAwMDAwMDAxIDQ0Ni45NVE2OTAuMTc1MDAwMDAwMDAwMSA0NDIuMCA2ODEuMjY1MDAwMDAwMDAwMSA0NDIuMEg2NjQuMTA1MDAwMDAwMDAwMVY1MTIuOTVaIiBmaWxsPSIjZmZmIiBzdHJva2U9IiMzYTE2MDYiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHBhaW50LW9yZGVyPSJzdHJva2UiLz48bWV0YWRhdGE+PGMycGE6bWFuaWZlc3Q+QUFBV2dtcDFiV0lBQUFBZWFuVnRaR015Y0dFQUVRQVFnQUFBcWdBNG0zRURZekp3WVFBQUFCWmNhblZ0WWdBQUFFZHFkVzFrWXpKdFlRQVJBQkNBQUFDcUFEaWJjUU4xY200Nll6SndZVG96Tnpoa05XUTNOeTA0WkdKbExUUXlOVE10WVdRM05DMDJOREV5TVRFMVpHRmxNV0VBQUFBRGwycDFiV0lBQUFBcGFuVnRaR015WVhNQUVRQVFnQUFBcWdBNG0zRURZekp3WVM1aGMzTmxjblJwYjI1ekFBQUFBTHhxZFcxaUFBQUFSR3AxYldSalltOXlBQkVBRUlBQUFLb0FPSnR4RTJNeWNHRXVhVzVuY21Wa2FXVnVkQzUyTXdBQUFBQVlZekp6YUNDTkhIMGhWd2Z3OXJDOW1hRkY3NmtBQUFCd1kySnZjcU5wWkdNNlptOXliV0YwYldsdFlXZGxMM04yWnl0NGJXeHFhVzV6ZEdGdVkyVkpSSGdzZUcxd09tbHBaRG96TkRRek9XRTJaQzB6Tm1KaUxUUTBNRGt0WVRVek1DMDBOakZrTWpFeE5UQTVORFpzY21Wc1lYUnBiMjV6YUdsd2FIQmhjbVZ1ZEU5bUFBQUI0bXAxYldJQUFBQkJhblZ0WkdOaWIzSUFFUUFRZ0FBQXFnQTRtM0VUWXpKd1lTNWhZM1JwYjI1ekxuWXlBQUFBQUJoak1uTm9vdFR3eGdzU016UlZsUmU4MmZscmtBQUFBWmxqWW05eW9tZGhZM1JwYjI1emdxSm1ZV04wYVc5dWEyTXljR0V1YjNCbGJtVmthbkJoY21GdFpYUmxjbk9oYTJsdVozSmxaR2xsYm5SemdhSmpkWEpzZUMxelpXeG1JMnAxYldKbVBXTXljR0V1WVhOelpYSjBhVzl1Y3k5ak1uQmhMbWx1WjNKbFpHbGxiblF1ZGpOa2FHRnphRmdnSUhIZVREUXh2TkFyQ3F6V0ZocHVZR1JpTXh6UUg1MTZwdFJKQ3RIWFY1aWtabUZqZEdsdmJuZ2RZMjl0TG1GdWRHaHliM0JwWXk1amJHRjFaR1V1Y0hKdmRtbGtaV1JxY0dGeVlXMWxkR1Z5YzZGNEgyTnZiUzVoYm5Sb2NtOXdhV011YjNKcFoybHVMV052Ym1acFpHVnVZMlZuZFc1cmJtOTNibXRrWlhOamNtbHdkR2x2Ym5obVEyeGhkV1JsSUhCeWIzWnBaR1ZrSUhSb2FYTWdabWxzWlNCaGRDQjBhR1VnY21WeGRXVnpkQ0J2WmlCaElIVnpaWElnWVc1a0lHMWhlU0JvWVhabElHTnlaV0YwWldRZ2IzSWdiVzlrYVdacFpXUWdkR2hsSUdacGJHVWdZMjl1ZEdWdWRITXViWE52Wm5SM1lYSmxRV2RsYm5TaFpHNWhiV1ZtUTJ4aGRXUmxjbUZzYkVGamRHbHZibk5KYm1Oc2RXUmxaUFVBQUFESWFuVnRZZ0FBQUVCcWRXMWtZMkp2Y2dBUkFCQ0FBQUNxQURpYmNSTmpNbkJoTG1oaGMyZ3VaR0YwWVFBQUFBQVlZekp6YUVIeHkyekJ5cm1tc2ZRbCtjd05DODBBQUFDQVkySnZjcVZqWVd4blpuTm9ZVEkxTm1Od1lXUk1BQUFBQUFBQUFBQUFBQUFBWkdoaGMyaFlJUFJoRVphSHBjb2NlUTNQTTBTWFhsb3lOTG80bFNDQytndVdVci82Sm1oQVpHNWhiV1Z1YW5WdFltWWdiV0Z1YVdabGMzUnFaWGhqYkhWemFXOXVjNEdpWlhOMFlYSjBHUTFaWm14bGJtZDBhQmtlQkFBQUFqNXFkVzFpQUFBQUoycDFiV1JqTW1Oc0FCRUFFSUFBQUtvQU9KdHhBMk15Y0dFdVkyeGhhVzB1ZGpJQUFBQUNEMk5pYjNLbFkyRnNaMlp6YUdFeU5UWnBjMmxuYm1GMGRYSmxlRTF6Wld4bUkycDFiV0ptUFM5ak1uQmhMM1Z5Ympwak1uQmhPak0zT0dRMVpEYzNMVGhrWW1VdE5ESTFNeTFoWkRjMExUWTBNVEl4TVRWa1lXVXhZUzlqTW5CaExuTnBaMjVoZEhWeVpXcHBibk4wWVc1alpVbEVlQ3g0YlhBNmFXbGtPbUptTVRnd00yRmxMVEJoTjJRdE5ESmpZaTA0TnpZNExXRTRaRFkzWVRJeE9UazNNbkpqY21WaGRHVmtYMkZ6YzJWeWRHbHZibk9Eb21OMWNteDRMWE5sYkdZamFuVnRZbVk5WXpKd1lTNWhjM05sY25ScGIyNXpMMk15Y0dFdWFXNW5jbVZrYVdWdWRDNTJNMlJvWVhOb1dDQWdjZDVNTkRHODBDc0tyTllXR201Z1pHSXpITkFmblhxbTFFa0swZGRYbUtKamRYSnNlQ3B6Wld4bUkycDFiV0ptUFdNeWNHRXVZWE56WlhKMGFXOXVjeTlqTW5CaExtRmpkR2x2Ym5NdWRqSmthR0Z6YUZnZ2NzSERtN05BUExkM25raDA3QkF2QnV6S1RGN3pwUlNuVDBQZlRLWCtrbnFpWTNWeWJIZ3BjMlZzWmlOcWRXMWlaajFqTW5CaExtRnpjMlZ5ZEdsdmJuTXZZekp3WVM1b1lYTm9MbVJoZEdGa2FHRnphRmdndGZjSHhuNTZhYUNTOUZET2MwYWtzaXNpTHh6L3lPaTU3cSt4andzeCtOUjBZMnhoYVcxZloyVnVaWEpoZEc5eVgybHVabStqWkc1aGJXVnZRVzUwYUhKdmNHbGpJRVpwYkdWelozWmxjbk5wYjI1bE1TNHdMakJyYzNCbFkxWmxjbk5wYjI1bE1pNDBMakFBQUJBNGFuVnRZZ0FBQUNocWRXMWtZekpqY3dBUkFCQ0FBQUNxQURpYmNRTmpNbkJoTG5OcFoyNWhkSFZ5WlFBQUFCQUlZMkp2Y3RLRVdRSVNvZ0VtR0NGWkFnb3dnZ0lHTUlJQmphQURBZ0VDQWhSQTVhQUs3c0k1MEw2NGcvb0dRZ1U5WjFVVEFEQUtCZ2dxaGtqT1BRUURBekJKTVJjd0ZRWURWUVFLRXc1QmJuUm9jbTl3YVdNc0lGQkNRekV1TUN3R0ExVUVBeE1sUVc1MGFISnZjR2xqSUVOdmJuUmxiblFnUTNKbFpHVnVkR2xoYkhNZ1VtOXZkQ0JEUVRBZUZ3MHlOakE0TURjeE9EUXpOVFphRncweU9EQTRNRFl4T1RRek5UWmFNRVF4RnpBVkJnTlZCQW9URGtGdWRHaHliM0JwWXl3Z1VFSkRNU2t3SndZRFZRUURFeUJCYm5Sb2NtOXdhV01nUTJ4aGRXUmxJRU52Ym5SbGJuUWdVMmxuYm1sdVp6QlpNQk1HQnlxR1NNNDlBZ0VHQ0NxR1NNNDlBd0VIQTBJQUJKaDZDbXZMVUJnRkZOVTB2VUtsT1Z0RTZkamQxN0w1U3V3WDBMZW1GaXNCTTNka2QvM2N5anhGQTNRbzVTNDZmWDAvaWhZMFZaN21mYjlLRjcwM3Q1T2pXREJXTUE0R0ExVWREd0VCL3dRRUF3SUhnREFWQmdOVkhTVUVEakFNQmdvckJnRUVBWVBvWGdJQk1Bd0dBMVVkRXdFQi93UUNNQUF3SHdZRFZSMGpCQmd3Rm9BVXpsSGlCSUZPWkZzaitPUEV6NW8rbk1IWFhNSXdDZ1lJS29aSXpqMEVBd01EWndBd1pBSXdNWE1kRko0QmV0TExWWTdPUnVFOW5vcWJiQVpPWm4vYUFyWHlUd0ZBWmZLclB6eEYydlBvSk5mMStVQ2RnMVhHQWpCd1gxemQ5V0dxWWtxbUw1U0ZxdzFReVNqcjF6SmZwSk05KzFyZER3U1BMTU9QT2pLdWlYam9VL3BVVWVHOVJ3bWhZM0JoWkZrTm5nQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBUFpZUUNwWlRrU1JSbjlMTGtyS1VJWURobmFsRnFNV3VjeW1IdGZCN08rYmIvTU8zTGhrMEVVOUNxVGtDeVVDdCs0Q1d4QU1pZC9NYktkR2VZM21kME1Gd0wwPTwvYzJwYTptYW5pZmVzdD48L21ldGFkYXRhPjwvc3ZnPg==";
+const SECS = 25, LEGEND_SECS = 15, HINT_SECS = 5, MODERN_PER_DAY = 8;
+const LAUNCH = new Date(2026, 0, 1);
+const $app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- storage ----------
+const KEY = 'wtp.results.v1';
+function loadAll(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } }
+function saveResult(r){ try { const a = loadAll(); a[r.dateKey] = r; localStorage.setItem(KEY, JSON.stringify(a)); } catch(e){} }
+
+// ---------- dates ----------
+const pad = n => String(n).padStart(2,'0');
+const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const dayNumber = d => Math.max(0, Math.round((startOfDay(d) - LAUNCH) / 864e5));
+const fromKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const niceDate = d => d.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+
+// ---------- seeded shuffle (mulberry32) ----------
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, r){ const a = arr.slice(); for (let i = a.length-1; i > 0; i--){ const j = Math.floor(r()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+const pool = era => DATA.players.filter(p => p.era === era);
+const MODERN = pool('modern'), CLASSIC = pool('classic'), LEGENDS = pool('legend');
+function picks(list, start, count, salt){
+  const out = [], laps = {}; let i = start;
+  while (out.length < Math.min(count, list.length)){
+    const lap = Math.floor(i / list.length);
+    if (!laps[lap]) laps[lap] = shuffle(list, rng(lap * 1000003 + salt));
+    const p = laps[lap][i % list.length];
+    if (!out.includes(p)) out.push(p);
+    i++;
+  }
+  return out;
+}
+function playersForDay(day){
+  const nine = picks(MODERN, day*MODERN_PER_DAY, MODERN_PER_DAY, 1).concat(picks(CLASSIC, day, 1, 2));
+  return shuffle(nine, rng(day*7919 + 17)).concat(picks(LEGENDS, day, 1, 3));
+}
+function practicePlayers(){
+  const r = Math.random;
+  const nine = shuffle(MODERN, r).slice(0, MODERN_PER_DAY).concat(shuffle(CLASSIC, r).slice(0,1));
+  return shuffle(nine, r).concat(shuffle(LEGENDS, r).slice(0,1));
+}
+
+// ---------- answer checking ----------
+function normalize(t){
+  let s = t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ');
+  let w = s.split(' ').filter(Boolean);
+  if (w[0] === 'the' && w.length > 1) w.shift();
+  if (w.length > 2 && w[0] === 'university' && w[1] === 'of') w.splice(0,2);
+  if (w.length > 1 && w[w.length-1] === 'university') w.pop();
+  return w.map(x => x === 'st' ? 'state' : x).join(' ');
+}
+function lev(a, b){
+  if (!a.length) return b.length; if (!b.length) return a.length;
+  let prev = Array.from({length:b.length+1}, (_, i) => i), cur = new Array(b.length+1);
+  for (let i = 1; i <= a.length; i++){
+    cur[0] = i;
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    [prev, cur] = [cur, prev];
+  }
+  return prev[b.length];
+}
+const ENTRIES = [];
+for (const [c, al] of Object.entries(DATA.colleges)) for (const s of [c, ...al]) { const n = normalize(s); if (n) ENTRIES.push({c, n}); }
+const allowed = n => n < 5 ? 0 : n < 9 ? 1 : 2;
+function closest(guess){
+  const input = normalize(guess); if (!input) return new Set();
+  let best = Infinity, set = new Set();
+  for (const e of ENTRIES){ const d = lev(input, e.n); if (d < best){ best = d; set = new Set([e.c]); } else if (d === best) set.add(e.c); }
+  return best <= allowed(input.length) ? set : new Set();
+}
+const isCorrect = (g, p) => { const s = closest(g); return p.colleges.some(c => s.has(c)); };
+function suggestions(guess){
+  const input = normalize(guess); if (input.length < 3) return [];
+  const limit = Math.max(2, Math.floor(input.length*2/5)), best = {};
+  for (const e of ENTRIES){
+    const d = Math.min(lev(input, e.n), lev(input, e.n.slice(0, input.length)) + 1);
+    if (d <= limit && d < (best[e.c] ?? Infinity)) best[e.c] = d;
+  }
+  return Object.entries(best).sort((a,b) => a[1]-b[1] || a[0].localeCompare(b[0])).slice(0,3).map(x => x[0]);
+}
+
+// ---------- scoring ----------
+const fmt = s => { const t = Math.round(s*10); return `${Math.floor(t/600)}:${pad(Math.floor(t/10)%60)}.${t%10}`; };
+const lbSeconds = qs => qs.reduce((t, q) => q.legendBonus ? t : t + (q.correct ? q.secs : SECS), 0);
+function shareText(r){
+  const sq = r.questions.map(q => !q.correct ? '🟥' : q.legendBonus ? '⭐' : q.secs <= 5 ? '🟩' : '🟨').join('');
+  const c = r.questions.filter(q => q.correct).length;
+  return `Where'd They Play? 🏈 ${r.dateKey}\n${c}/${r.questions.length} · ${fmt(lbSeconds(r.questions))}\n${sq}`;
+}
+
+// ---------- game ----------
+let G = null, tick = null;
+function newGame(players, key, late){
+  G = { players, key, late, i: 0, used: players.map(() => 0), out: players.map(() => null), skipped: new Set(), hints: new Set(), legendShown: false, revisit: false, phase: 'asking', visitStart: 0, budget: SECS, sugs: null, last: null };
+  startVisit();
+}
+const timeLeft = i => Math.max(0, SECS - G.used[i]);
+const cur = () => G.players[G.i];
+function stopClock(){ clearInterval(tick); tick = null; }
+function startVisit(){
+  G.sugs = null;
+  if (cur().era === 'legend' && !G.legendShown){ G.phase = 'intro'; render(); return; }
+  G.phase = 'asking'; render(); restartClock();
+  const inp = document.getElementById('guess'); if (inp) inp.focus();
+}
+function restartClock(){
+  stopClock(); G.visitStart = performance.now(); G.budget = timeLeft(G.i);
+  tick = setInterval(() => {
+    const left = G.budget - (performance.now() - G.visitStart)/1000;
+    drawClock(left);
+    if (left <= 0) close(G.i, '', true);
+  }, 100);
+  drawClock(G.budget);
+}
+const elapsed = () => (performance.now() - G.visitStart)/1000;
+function drawClock(left){
+  const c = document.getElementById('clock'); if (!c) return;
+  left = Math.max(0, left);
+  c.querySelector('.bar').style.width = (left/SECS*100) + '%';
+  c.querySelector('span').textContent = left.toFixed(1);
+  c.className = 'clock' + (left < 5 ? ' crit' : left < 10 ? ' warn' : '');
+}
+function result(i, guess, correct){
+  const p = G.players[i], secs = Math.min(SECS, G.used[i]);
+  return { id: p.id, name: p.name, college: p.colleges.join(' / '), guess, correct, secs, legend: p.era === 'legend', legendBonus: p.era === 'legend' && correct && secs < LEGEND_SECS, hint: G.hints.has(i) };
+}
+function close(i, guess, timedOut){
+  stopClock();
+  G.used[i] = Math.min(SECS, G.used[i] + elapsed());
+  const r = result(i, guess, !timedOut && isCorrect(guess, G.players[i]));
+  r.timedOut = !!timedOut;
+  G.out[i] = r; G.skipped.delete(i); G.phase = 'feedback'; G.last = r;
+  render();
+  if (r.legendBonus) confetti();
+  const nb = document.getElementById('next'); if (nb) nb.focus();
+}
+function submit(){
+  if (G.phase !== 'asking') return;
+  const v = document.getElementById('guess').value.trim(); if (!v) return;
+  close(G.i, v, false);
+}
+function skip(){
+  if (G.phase !== 'asking') return;
+  stopClock(); G.used[G.i] += elapsed(); G.skipped.add(G.i); advance();
+}
+function hint(){
+  if (G.phase !== 'asking' || G.hints.has(G.i)) return;
+  G.hints.add(G.i); G.used[G.i] += elapsed() + HINT_SECS;
+  const v = document.getElementById('guess').value;
+  render(); document.getElementById('guess').value = v; restartClock();
+  if (G.used[G.i] >= SECS) close(G.i, '', true);
+}
+function spell(){
+  const v = document.getElementById('guess').value;
+  G.sugs = suggestions(v);
+  const box = document.getElementById('sugs');
+  box.innerHTML = G.sugs.length ? G.sugs.map(s => `<button data-s="${esc(s)}">${esc(s)}</button>`).join('') : `<p>${normalize(v).length < 3 ? 'Type at least 3 letters first.' : 'No close matches. Try another spelling.'}</p>`;
+  box.classList.remove('hidden');
+}
+function advance(){
+  const n = G.players.length;
+  for (let step = 1; step <= n; step++){
+    const c = (G.i + step) % n;
+    if (c <= G.i) G.revisit = true;
+    if (!G.out[c] && timeLeft(c) > 0.05){ G.i = c; startVisit(); return; }
+    if (!G.out[c]) G.out[c] = result(c, '', false);
+  }
+  finish();
+}
+function endGame(){
+  stopClock();
+  if (G.phase === 'asking') G.used[G.i] += elapsed();
+  G.players.forEach((_, i) => { if (!G.out[i]) G.out[i] = result(i, '', false); });
+  finish();
+}
+function finish(){
+  stopClock();
+  const r = { dateKey: G.key, late: G.late, questions: G.out.map((o, i) => o || result(i, '', false)), at: Date.now() };
+  if (G.key !== 'practice') saveResult(r);
+  G = null; showResults(r);
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c);
+  const w = c.width = innerWidth, h = c.height = innerHeight, x = c.getContext('2d');
+  const cols = ['#ffc633','#ffe08a','#fff','#0d9a57'];
+  const bits = Array.from({length:140}, () => ({x: w/2, y: h*0.35, vx: (Math.random()-0.5)*14, vy: -Math.random()*14-4, r: Math.random()*6+3, c: cols[Math.floor(Math.random()*4)], a: Math.random()*6}));
+  let f = 0;
+  (function loop(){
+    x.clearRect(0,0,w,h);
+    for (const b of bits){ b.vy += 0.35; b.x += b.vx; b.y += b.vy; b.a += 0.2; x.fillStyle = b.c; x.save(); x.translate(b.x,b.y); x.rotate(b.a); x.fillRect(-b.r/2,-b.r/4,b.r,b.r/2); x.restore(); }
+    if (++f < 150) requestAnimationFrame(loop); else c.remove();
+  })();
+}
+
+// ---------- views ----------
+let view = 'home', shown = null;
+function go(v){ view = v; if (G){ stopClock(); G = null; } render(); scrollTo(0,0); }
+function showResults(r){ shown = r; view = 'results'; render(); scrollTo(0,0); }
+
+function render(){
+  if (G){ $app.innerHTML = gameView(); return; }
+  $app.innerHTML = ({home: homeView, results: resultsView, rules: rulesView, archive: archiveView})[view]();
+}
+
+function stats(){
+  const all = Object.values(loadAll()).filter(r => !r.late);
+  const played = all.length;
+  const best = played ? Math.min(...all.map(r => lbSeconds(r.questions))) : null;
+  let streak = 0; const d = startOfDay(new Date()); const keys = new Set(all.map(r => r.dateKey));
+  if (!keys.has(dateKey(d))) d.setDate(d.getDate()-1);
+  while (keys.has(dateKey(d))){ streak++; d.setDate(d.getDate()-1); }
+  return { played, best, streak };
+}
+
+function homeView(){
+  const now = new Date(), k = dateKey(now), done = loadAll()[k], s = stats();
+  return `
+  <div class="hero"><img src="${LOGO}" alt="WTP football logo"><h1>Where'd they play?</h1><p>Name the college. Beat the clock.</p></div>
+  <div class="today">
+    <div class="muted small">Today's game · #${dayNumber(now)+1}</div>
+    <div class="date">${esc(niceDate(now))}</div>
+    ${done ? `<p style="margin:8px 0 12px">Done for today: <b>${done.questions.filter(q=>q.correct).length}/10</b> in <b>${fmt(lbSeconds(done.questions))}</b>. A new 10 unlocks at midnight.</p>
+      <button class="gold big" data-act="see-today">See today's results</button>`
+    : `<p style="margin:8px 0 12px" class="muted">10 NFL players. 25 seconds each. Question 10 is the Daily Legend.</p>
+      <button class="gold big" data-act="play">Play today's 10</button>`}
+    <div class="stats"><div><b>${s.played}</b><span>Days played</span></div><div><b>${s.streak}</b><span>Streak</span></div><div><b>${s.best == null ? '–' : fmt(s.best)}</b><span>Best time</span></div></div>
+  </div>
+  <div class="stack">
+    <button class="big" data-act="practice">Practice round</button>
+    <div class="row"><button data-act="archive">Archive</button><button data-act="rules">How to play</button></div>
+  </div>
+  <p class="note">Web preview of the WTP iPhone app. Results stay on this device only; sign-in and leaderboards come with the app.</p>`;
+}
+
+function gameView(){
+  const p = cur(), n = G.players.length;
+  const dots = G.players.map((_, i) => { const o = G.out[i]; return `<i class="${i === G.i && G.phase !== 'feedback' ? 'cur' : o ? (o.correct ? 'ok' : 'no') : G.skipped.has(i) ? 'sk' : ''}"></i>`; }).join('');
+  if (G.phase === 'intro') return `
+    <div class="legendfx" data-act="begin-legend"><div class="burst"></div>
+      <div class="in"><div class="star">★</div><h1>LEGEND<br>ROUND</h1>
+      <div class="sub">Right in under ${LEGEND_SECS} seconds<b>= 0:00 on this question</b></div>
+      <div class="tap">Tap to start</div></div><div class="flash"></div></div>`;
+  const legend = p.era === 'legend';
+  const head = `
+    <div class="top"><button class="ghost" data-act="quit">✕ Quit</button>
+      <div class="hud">${G.key === 'practice' ? 'Practice' : G.late ? 'Archive · ' + esc(G.key) : 'Today'} · ${G.i+1} of ${n}</div></div>
+    <div class="dots">${dots}</div>
+    <div class="card${legend ? ' legend' : ''}">
+      <div class="tag">${legend ? '★ Daily Legend' : esc(p.pos)}</div>
+      <div class="name">${esc(p.name)}</div>
+      <div class="meta">${legend ? esc(p.pos) + ' · ' : ''}${esc(p.teams.join(', '))} · ${esc(p.years)}</div>
+      ${G.skipped.has(G.i) && G.phase === 'asking' ? `<div class="back">Back from a skip · ${timeLeft(G.i).toFixed(1)}s left</div>` : ''}
+    </div>`;
+  if (G.phase === 'feedback'){
+    const r = G.last, cls = r.legendBonus ? 'star' : r.correct ? 'ok' : 'no';
+    const title = r.legendBonus ? '★ LEGEND BONUS ★' : r.correct ? 'Correct!' : r.timedOut ? "Time's up" : 'Not quite';
+    const line = r.legendBonus ? `${esc(r.college)}. This one counts as <b>0:00</b>.` : r.correct ? `${esc(r.college)} · ${r.secs.toFixed(1)}s` : `${esc(r.name)} played at <b>${esc(r.college)}</b>.${r.guess ? ` You said “${esc(r.guess)}”.` : ''} +25s`;
+    return head + `<div class="fb ${cls}"><h3>${title}</h3><p>${line}</p><button class="gold big" id="next" data-act="next">${G.out.every(Boolean) ? 'See results' : 'Next player'}</button></div>`;
+  }
+  return head + `
+    <div class="clock" id="clock"><div class="bar"></div><span></span></div>
+    <form id="f" autocomplete="off">
+      <input type="text" id="guess" placeholder="Where'd they play college ball?" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-label="College">
+      ${G.hints.has(G.i) ? `<div class="hint" style="margin-top:10px">💡 College in ${esc([...new Set(p.colleges.map(c => DATA.state[c]))].sort().join(' or '))}</div>` : ''}
+      <div class="tools"><button type="button" data-act="hint" ${G.hints.has(G.i) ? 'disabled' : ''}>Hint (+5s)</button><button type="button" data-act="spell">Check spelling</button></div>
+      <div class="sugs hidden" id="sugs"></div>
+      <div class="row"><button type="button" class="ghost big" data-act="skip">Skip</button><button type="submit" class="gold big">Submit</button></div>
+    </form>
+    ${G.revisit ? `<div style="margin-top:12px"><button class="ghost" style="width:100%" data-act="end">End game (remaining count as misses)</button></div>` : ''}`;
+}
+
+function resultsView(){
+  const r = shown, qs = r.questions, c = qs.filter(q => q.correct).length;
+  const prac = r.dateKey === 'practice';
+  const msg = c === 10 ? 'Perfect day!' : c >= 8 ? 'Scout-level knowledge.' : c >= 5 ? 'Solid showing.' : c >= 3 ? 'Room to grow.' : 'Tough draw today.';
+  return `
+  <div class="top"><button class="ghost" data-act="home">← Home</button><div class="hud">${prac ? 'Practice' : esc(r.dateKey)}${r.late ? ' · archive' : ''}</div></div>
+  <div class="score"><div class="muted">Your time</div><div class="t">${fmt(lbSeconds(qs))}</div>
+    <div style="margin-top:6px"><b>${c}/${qs.length} correct</b> · ${msg}</div></div>
+  <div class="squares">${qs.map(q => !q.correct ? '🟥' : q.legendBonus ? '⭐' : q.secs <= 5 ? '🟩' : '🟨').join('')}</div>
+  <div class="list">${qs.map(q => `
+    <div class="item"><div class="ic ${q.correct ? 'ok' : 'no'}">${q.correct ? '✓' : '✕'}</div>
+      <div class="mid"><b>${q.legend ? '★ ' : ''}${esc(q.name)}${q.hint ? ' 💡' : ''}</b><span>${esc(q.college)}${!q.correct && q.guess ? ` · you: ${esc(q.guess)}` : ''}</span></div>
+      <div class="s">${q.legendBonus ? '0.0s ★' : q.correct ? q.secs.toFixed(1) + 's' : '25.0s'}</div></div>`).join('')}</div>
+  <div class="stack">
+    <button class="gold big" data-act="copy" id="copy">Copy share text</button>
+    ${prac ? '<button class="big" data-act="practice">Another practice round</button>' : ''}
+  </div>
+  <p class="note">Your time adds the seconds you took on each correct answer. Misses count as 25s. Lowest wins.</p>`;
+}
+
+function rulesView(){
+  const sec = (t, items) => `<div class="sec">${t}</div><ul class="rules">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+  return `<div class="top"><button class="ghost" data-act="home">← Home</button><div class="hud">How to play</div></div>
+  <h2>How to play</h2>
+  ${sec('The daily game', ['10 NFL players a day. Everyone gets the same 10, and a new set unlocks at midnight.', "You see a player's name, position, teams and years. Type the college they played at.", 'Most players are from the last 15 years, with one from 1990–2010.', 'Question 10 is always the Daily Legend: an all-time great from before 1990.', "Practice rounds are unlimited and don't count. Missed a day? Play it from the Archive."])}
+  ${sec('Answering', ['You have 25 seconds per player.', "Skip pauses that player's clock without showing the answer. After question 10, skipped players come back with the time they had left.", 'Small typos are fine, and so are common short names like LSU, Pitt, Bama, Cal or Ohio St.', 'Transferred? Any college they played at counts.', "Each answer gets one try. Once you submit, it's locked in.", "Stuck? Tap Hint to see which state the college is in. It costs 5 seconds off that player's clock.", 'Not sure how to spell it? Type at least 3 letters and tap Check spelling for close matches.'])}
+  ${sec('Your time', ['Your score is your total time. Lowest wins.', 'Correct answers add the seconds you took.', 'Wrong, timed-out or never-answered players add the full 25 seconds.', 'Daily Legend bonus: get the legend right in under 15 seconds and that question counts as 0:00.'])}
+  <div style="margin-top:20px"><button class="gold big" data-act="home">Got it</button></div>`;
+}
+
+function archiveView(){
+  const all = loadAll(), today = startOfDay(new Date()), rows = [];
+  for (let i = 1; i <= 30; i++){
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    if (d < LAUNCH) break;
+    const k = dateKey(d), r = all[k];
+    rows.push(`<button data-act="arch" data-k="${k}"><span><b>#${dayNumber(d)+1}</b> · ${esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</span><span class="muted">${r ? `${r.questions.filter(q=>q.correct).length}/10 · ${fmt(lbSeconds(r.questions))}` : 'Play ›'}</span></button>`);
+  }
+  return `<div class="top"><button class="ghost" data-act="home">← Home</button><div class="hud">Archive</div></div>
+  <h2>Past days</h2><p class="muted">The last 30 days. Archive games don't count toward your streak.</p>
+  <div class="list arch">${rows.join('')}</div>`;
+}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act],[data-s]'); if (!b) return;
+  if (b.dataset.s){ const g = document.getElementById('guess'); g.value = b.dataset.s; document.getElementById('sugs').classList.add('hidden'); g.focus(); return; }
+  const a = b.dataset.act;
+  if (a === 'play'){ const now = new Date(); view = 'home'; newGame(playersForDay(dayNumber(now)), dateKey(now), false); }
+  else if (a === 'practice'){ newGame(practicePlayers(), 'practice', false); }
+  else if (a === 'see-today') showResults(loadAll()[dateKey(new Date())]);
+  else if (a === 'arch'){ const k = b.dataset.k, r = loadAll()[k]; if (r) showResults(r); else newGame(playersForDay(dayNumber(fromKey(k))), k, true); }
+  else if (a === 'begin-legend' && G){ G.legendShown = true; startVisit(); }
+  else if (a === 'next') advance();
+  else if (a === 'skip') skip();
+  else if (a === 'hint') hint();
+  else if (a === 'spell') spell();
+  else if (a === 'end') endGame();
+  else if (a === 'quit'){ quitAsk(b); }
+  else if (a === 'copy'){ const t = shareText(shown); navigator.clipboard?.writeText(t).then(() => { b.textContent = 'Copied!'; }, () => { b.textContent = 'Copy blocked here'; }); }
+  else if (['home','rules','archive'].includes(a)) go(a);
+});
+function quitAsk(b){
+  if (b.dataset.sure){ go('home'); return; }
+  b.dataset.sure = '1'; b.textContent = 'Tap again to quit'; b.style.borderColor = 'var(--red)';
+  setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = '✕ Quit'; b.style.borderColor = ''; } }, 2500);
+}
+document.addEventListener('submit', e => { e.preventDefault(); submit(); });
+document.addEventListener('input', e => { if (e.target.id === 'guess') document.getElementById('sugs')?.classList.add('hidden'); });
+render();
+}
+</script>
+</body>
+</html>
